@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G-Learning 3차 개발 전략</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --deep-blue: #004F9F;
+  --navy: #263985;
+  --dark-blue: #023890;
+  --sky-blue: #00A4D3;
+  --light-blue: #69BDE4;
+  --pale-blue: #7DE0FF;
+  --gold: #F7CF39;
+  --dark-gold: #E9A134;
+  --bright-gold: #FFC20A;
+  --purple: #703F8A;
+  --dark-purple: #502968;
+  --bg-light: #FBFBFB;
+  --text-dark: #1a1a2e;
+  --text-gray: #555;
+}
+html { font-size: 18px; }
+body { font-family: 'Noto Sans KR', sans-serif; background: #000; overflow: hidden; width: 100vw; height: 100vh; }
+
+.presentation { width: 100vw; height: 100vh; overflow: hidden; position: relative; }
+
+.slide {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.5s ease, visibility 0s 0.5s;
+  padding: 60px 80px;
+}
+.slide.active {
+  opacity: 1; visibility: visible; pointer-events: auto; z-index: 1;
+  transition: opacity 0.5s ease, visibility 0s 0s;
+}
+.slide.active .anim { animation: fadeUp 0.6s ease forwards; }
+.slide.active .anim-d1 { animation-delay: 0.1s; }
+.slide.active .anim-d2 { animation-delay: 0.2s; }
+.slide.active .anim-d3 { animation-delay: 0.3s; }
+.slide.active .anim-d4 { animation-delay: 0.4s; }
+.slide.active .anim-d5 { animation-delay: 0.5s; }
+.slide.active .anim-d6 { animation-delay: 0.6s; }
+.anim { opacity: 0; transform: translateY(20px); }
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+/* Cover */
+.slide-cover {
+  background: linear-gradient(135deg, #011b3d 0%, var(--dark-blue) 50%, var(--deep-blue) 100%);
+  color: #fff; text-align: center; overflow: hidden;
+}
+.slide-cover::before {
+  content: ''; position: absolute; top: -50%; right: -30%; width: 80%; height: 200%;
+  background: radial-gradient(ellipse, rgba(0,164,211,0.08) 0%, transparent 70%);
+}
+.slide-cover .gold-bar { width: 80px; height: 4px; background: var(--gold); margin: 0 auto 30px; border-radius: 2px; }
+.slide-cover h1 { font-family: 'Montserrat','Noto Sans KR',sans-serif; font-size: 3.2rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 12px; }
+.slide-cover .subtitle { font-size: 1.1rem; font-weight: 300; color: rgba(255,255,255,0.7); margin-top: 8px; }
+.slide-cover .dept { margin-top: 40px; font-size: 0.95rem; color: rgba(255,255,255,0.5); letter-spacing: 2px; }
+.slide-cover .cover-logo { width: 120px; margin-bottom: 20px; opacity: 0.9; }
+
+/* TOC */
+.slide-toc { background: var(--bg-light); align-items: flex-start; justify-content: flex-start; padding: 56px 100px 60px; }
+.slide-toc h2 { font-family: 'Montserrat',sans-serif; font-size: 2.4rem; font-weight: 800; color: var(--navy); margin-bottom: 50px; }
+.toc-list { list-style: none; width: 100%; }
+.toc-item { display: flex; align-items: center; padding: 20px 0; border-bottom: 1px solid #e8e8e8; cursor: pointer; transition: all 0.3s; }
+.toc-item:hover { padding-left: 16px; }
+.toc-item:hover .toc-num { color: var(--sky-blue); }
+.toc-num { font-family: 'Montserrat',sans-serif; font-size: 2rem; font-weight: 700; color: var(--navy); width: 80px; transition: color 0.3s; }
+.toc-title { font-size: 1.25rem; font-weight: 500; color: var(--text-dark); }
+
+/* Section divider */
+.slide-section { overflow: hidden; color: #fff; text-align: center; }
+.slide-section .section-num { font-family: 'Montserrat',sans-serif; font-size: 8rem; font-weight: 900; opacity: 0.15; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-60%); }
+.slide-section h2 { font-size: 2rem; font-weight: 700; position: relative; z-index: 1; }
+.slide-section .gold-bar { width: 60px; height: 3px; background: var(--gold); margin: 20px auto 0; border-radius: 2px; }
+.section-bg-1 { background: linear-gradient(135deg, var(--dark-blue), var(--sky-blue)); }
+.section-bg-2 { background: linear-gradient(135deg, var(--navy), var(--deep-blue)); }
+.section-bg-3 { background: linear-gradient(135deg, var(--deep-blue), var(--purple)); }
+.section-bg-4 { background: linear-gradient(135deg, #011b3d, var(--dark-blue)); }
+
+/* Content slides */
+.slide-content { background: var(--bg-light); align-items: flex-start; justify-content: center; padding: 56px 80px 60px; }
+.slide-header { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; width: 100%; }
+.slide-header .badge { display: inline-flex; align-items: center; gap: 6px; background: var(--navy); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 4px 12px; border-radius: 4px; letter-spacing: 1px; text-transform: uppercase; }
+.slide-header h3 { font-size: 1.4rem; font-weight: 700; color: var(--text-dark); }
+.slide-sub-header { font-size: 0.82rem; color: var(--sky-blue); font-weight: 600; margin-bottom: 24px; letter-spacing: 1px; }
+
+/* Cards - image preserved ratio */
+.card-grid { display: grid; gap: 18px; width: 100%; }
+.card-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.card {
+  background: #fff; border-radius: 12px; padding: 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06); transition: transform 0.3s, box-shadow 0.3s;
+  border-left: 4px solid var(--sky-blue); display: flex; flex-direction: column;
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+.card .card-img-wrap {
+  width: 100%; border-radius: 8px; overflow: hidden; margin-bottom: 10px;
+  background: #f0f2f5; display: flex; align-items: center; justify-content: center;
+}
+.card .card-img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.card h4 { font-size: 0.85rem; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+.card p { font-size: 0.75rem; color: var(--text-gray); line-height: 1.7; }
+.card-accent { border-left-color: var(--gold); }
+.card-purple { border-left-color: var(--purple); }
+.card-green { border-left-color: #2ecc71; }
+
+.bench-conclusion {
+  margin-top: 16px; padding: 12px 20px; font-size: 0.78rem; width: 100%;
+  background: linear-gradient(90deg, rgba(38,57,133,0.08), rgba(0,79,159,0.08));
+  color: var(--navy); border-radius: 8px;
+}
+
+/* Video slide */
+.slide-video { background: #0a0a1a; padding: 56px 80px 60px; align-items: flex-start; justify-content: flex-start; }
+.slide-video .slide-header h3 { color: #fff; }
+.slide-video .slide-header .badge { background: var(--sky-blue); }
+.video-container { width: 100%; flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px 0; min-height: 0; overflow: hidden; }
+.video-container video { max-width: 100%; max-height: calc(100vh - 200px); border-radius: 12px; box-shadow: 0 4px 30px rgba(0,164,211,0.2); }
+
+/* Comparison table */
+.comparison-wrap { width: 100%; overflow-x: auto; }
+.comparison-table { width: 100%; border-collapse: collapse; font-size: 0.7rem; line-height: 1.5; }
+.comparison-table th, .comparison-table td { padding: 10px 12px; text-align: center; border: 1px solid #e0e0e0; vertical-align: top; }
+.comparison-table thead th { background: var(--navy); color: #fff; font-weight: 700; font-size: 0.75rem; }
+.comparison-table thead th:first-child { background: #3a4a7a; }
+.comparison-table tbody td:first-child { background: #f0f2f8; font-weight: 600; color: var(--navy); text-align: left; white-space: nowrap; }
+.comparison-table .highlight-col { background: rgba(247,207,57,0.12) !important; font-weight: 600; color: var(--dark-blue); }
+.comparison-table thead .highlight-col { background: var(--dark-gold) !important; }
+.table-conclusion { margin-top: 16px; padding: 14px 20px; background: linear-gradient(90deg, var(--navy), var(--deep-blue)); color: #fff; border-radius: 8px; font-size: 0.82rem; font-weight: 500; text-align: center; }
+
+/* Three-column flow */
+.three-col-flow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; width: 100%; }
+.col-box { padding: 28px; border-radius: 12px; }
+.col-left-box { background: #fff; border: 2px solid #e4e8f0; }
+.col-right-box { background: linear-gradient(135deg, var(--dark-blue), var(--deep-blue)); color: #fff; }
+.col-box h4 { font-size: 1rem; margin-bottom: 22px; font-weight: 700; }
+.col-box .insight-item { display: flex; gap: 12px; margin-bottom: 18px; }
+.insight-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1rem; }
+.insight-icon-blue { background: rgba(0,164,211,0.15); }
+.insight-icon-white { background: rgba(255,255,255,0.15); }
+.insight-title { font-weight: 700; font-size: 0.82rem; margin-bottom: 2px; }
+.insight-desc { font-size: 0.72rem; line-height: 1.6; opacity: 0.85; }
+.arrow-col { display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--gold); }
+
+/* Strategy cards */
+.strategy-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; width: 100%; }
+.strategy-card {
+  background: #fff; border-radius: 12px; padding: 22px 16px; text-align: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06); transition: transform 0.3s, box-shadow 0.3s;
+  position: relative; overflow: hidden;
+}
+.strategy-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+.strategy-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+.sc-1::before { background: var(--sky-blue); }
+.sc-2::before { background: var(--gold); }
+.sc-3::before { background: var(--purple); }
+.sc-4::before { background: var(--deep-blue); }
+.sc-5::before { background: var(--dark-gold); }
+.strategy-card .sc-icon { font-size: 1.8rem; margin-bottom: 6px; }
+.strategy-card .sc-kr { font-size: 0.9rem; font-weight: 700; color: var(--text-dark); }
+.strategy-card .sc-en { font-family: 'Montserrat',sans-serif; font-size: 0.58rem; font-weight: 700; color: var(--sky-blue); letter-spacing: 2px; margin: 3px 0 8px; text-transform: uppercase; }
+.strategy-card .sc-points { list-style: none; text-align: left; font-size: 0.68rem; color: var(--text-gray); line-height: 1.7; }
+.strategy-card .sc-points li::before { content: '·'; margin-right: 6px; color: var(--sky-blue); font-weight: 700; }
+
+/* Tab UI */
+.tab-container { width: 100%; }
+.tab-nav { display: flex; gap: 4px; margin-bottom: 16px; }
+.tab-btn { flex: 1; padding: 10px 6px; border: none; background: #e8ecf3; color: var(--text-gray); font-size: 0.78rem; font-weight: 600; cursor: pointer; border-radius: 8px 8px 0 0; transition: all 0.3s; font-family: 'Noto Sans KR',sans-serif; }
+.tab-btn.active { background: var(--navy); color: #fff; }
+.tab-btn:hover:not(.active) { background: #d0d6e4; }
+.tab-panel { display: none; padding: 28px; background: #fff; border-radius: 0 0 12px 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.tab-panel.active { display: block; }
+.tab-panel .tp-header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.tp-badge { font-family: 'Montserrat',sans-serif; font-size: 0.62rem; font-weight: 800; letter-spacing: 2px; padding: 5px 12px; border-radius: 20px; color: #fff; }
+.tp-badge-1 { background: var(--sky-blue); }
+.tp-badge-2 { background: var(--gold); color: var(--text-dark); }
+.tp-badge-3 { background: var(--purple); }
+.tp-badge-4 { background: var(--deep-blue); }
+.tp-badge-5 { background: var(--dark-gold); }
+.tp-title { font-size: 1.1rem; font-weight: 700; color: var(--text-dark); }
+.tp-keyword { font-family: 'Montserrat',sans-serif; font-size: 1.6rem; font-weight: 900; color: var(--navy); opacity: 0.12; margin-left: auto; }
+.tp-body { display: grid; grid-template-columns: 1fr 200px; gap: 24px; align-items: start; }
+.tp-list { list-style: none; display: grid; gap: 14px; }
+.tp-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.82rem; line-height: 1.7; color: var(--text-dark); }
+.tp-list li::before { content: ''; width: 8px; height: 8px; background: var(--sky-blue); border-radius: 50%; flex-shrink: 0; margin-top: 7px; }
+.tp-visual {
+  background: linear-gradient(135deg, #f0f4fa, #e8edf6); border-radius: 12px;
+  padding: 20px; text-align: center; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px; min-height: 140px;
+}
+.tp-visual .tp-big-num {
+  font-family: 'Montserrat',sans-serif; font-size: 2rem; font-weight: 900;
+  color: var(--navy); line-height: 1;
+}
+.tp-visual .tp-big-label {
+  font-size: 0.68rem; font-weight: 600; color: var(--text-gray);
+  letter-spacing: 1px; text-transform: uppercase;
+}
+.tp-visual img { width: 40px; height: 40px; object-fit: contain; margin-top: 4px; }
+.tp-visual-1 { background: linear-gradient(135deg, #e6f7fc, #d0eef9); }
+.tp-visual-2 { background: linear-gradient(135deg, #fef9e7, #fdf0c8); }
+.tp-visual-3 { background: linear-gradient(135deg, #f3e8f9, #e8d6f3); }
+.tp-visual-4 { background: linear-gradient(135deg, #e6ecf7, #d4dff2); }
+.tp-visual-5 { background: linear-gradient(135deg, #fef3e2, #fde8c8); }
+
+/* Timeline */
+.timeline { display: flex; width: 100%; position: relative; margin-top: 14px; }
+.timeline::before { content: ''; position: absolute; top: 48px; left: 5%; right: 5%; height: 3px; background: linear-gradient(90deg, var(--sky-blue), var(--gold)); border-radius: 2px; }
+.tl-item { flex: 1; text-align: center; position: relative; padding-top: 80px; }
+.tl-dot { width: 20px; height: 20px; background: var(--navy); border: 4px solid var(--gold); border-radius: 50%; position: absolute; top: 39px; left: 50%; transform: translateX(-50%); z-index: 1; }
+.tl-time { font-family: 'Montserrat',sans-serif; font-size: 0.72rem; font-weight: 700; color: var(--sky-blue); letter-spacing: 1px; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.tl-card { background: #fff; border-radius: 10px; padding: 16px 12px; margin: 0 6px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.tl-card h5 { font-size: 0.82rem; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+.tl-card p { font-size: 0.7rem; color: var(--text-gray); line-height: 1.5; }
+
+/* Navigation */
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 40px; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; z-index: 100; backdrop-filter: blur(8px); }
+.progress-bar { position: fixed; bottom: 40px; left: 0; height: 3px; background: var(--gold); transition: width 0.4s ease; z-index: 100; }
+.nav-info { color: rgba(255,255,255,0.6); font-size: 0.75rem; font-family: 'Montserrat',sans-serif; }
+.nav-controls { display: flex; gap: 8px; }
+.nav-btn { background: rgba(255,255,255,0.1); border: none; color: #fff; width: 32px; height: 28px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; transition: background 0.2s; display: flex; align-items: center; justify-content: center; }
+.nav-btn:hover { background: rgba(255,255,255,0.25); }
+.nav-keys { color: rgba(255,255,255,0.35); font-size: 0.65rem; }
+
+/* e-Learning images in comparison */
+.elearn-screenshots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-bottom: 14px; }
+.elearn-screenshots img { width: 100%; height: auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+/* Section navigation bar */
+.section-nav {
+  position: fixed; top: 0; left: 0; right: 0; height: 36px; z-index: 99;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.section-nav.visible { opacity: 1; pointer-events: auto; }
+.section-nav-btn {
+  background: rgba(255,255,255,0.08); border: none; color: rgba(255,255,255,0.5);
+  font-size: 0.68rem; font-weight: 600; padding: 6px 18px; border-radius: 4px;
+  cursor: pointer; transition: all 0.2s; font-family: 'Noto Sans KR',sans-serif;
+  letter-spacing: 0.5px;
+}
+.section-nav-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+.section-nav-btn.active { background: var(--gold); color: var(--text-dark); font-weight: 700; }
+
+/* Slide list panel */
+.slide-list-panel {
+  position: fixed; bottom: 44px; left: 0; right: 0; max-height: 60vh;
+  background: rgba(10,10,30,0.95); backdrop-filter: blur(12px);
+  z-index: 99; overflow-y: auto; padding: 16px 24px;
+  display: none; border-top: 2px solid var(--gold);
+}
+.slide-list-panel.open { display: block; }
+.slide-list-panel h4 {
+  color: var(--gold); font-size: 0.75rem; font-weight: 700;
+  margin-bottom: 10px; letter-spacing: 1px;
+}
+.sl-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.sl-item {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px; padding: 8px 10px; cursor: pointer;
+  transition: all 0.2s; color: rgba(255,255,255,0.6); font-size: 0.65rem; line-height: 1.4;
+}
+.sl-item:hover { background: rgba(255,255,255,0.12); color: #fff; border-color: var(--sky-blue); }
+.sl-item.current { background: var(--navy); color: #fff; border-color: var(--gold); }
+.sl-item .sl-num { font-family: 'Montserrat',sans-serif; font-weight: 700; color: var(--sky-blue); font-size: 0.6rem; }
+.sl-item.current .sl-num { color: var(--gold); }
+
+/* Help overlay */
+.help-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.8); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center;
+}
+.help-overlay.open { display: flex; }
+.help-box {
+  background: #1a1a3a; border-radius: 16px; padding: 36px 48px;
+  max-width: 520px; width: 90%; border: 1px solid rgba(255,255,255,0.1);
+}
+.help-box h3 {
+  color: var(--gold); font-size: 1.1rem; font-weight: 700;
+  margin-bottom: 20px; text-align: center;
+}
+.help-row {
+  display: flex; align-items: center; gap: 16px; padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.help-key {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; height: 28px; padding: 0 8px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 6px; color: #fff; font-family: 'Montserrat',sans-serif;
+  font-size: 0.72rem; font-weight: 700; flex-shrink: 0;
+}
+.help-desc { color: rgba(255,255,255,0.7); font-size: 0.78rem; }
+.help-close {
+  display: block; margin: 20px auto 0; background: none; border: 1px solid rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.5); padding: 6px 20px; border-radius: 6px;
+  cursor: pointer; font-size: 0.72rem; transition: all 0.2s;
+}
+.help-close:hover { border-color: var(--gold); color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="presentation" id="presentation">
+
+  <!-- 1: Cover -->
+  <div class="slide slide-cover active" data-slide="0">
+    <div class="gold-bar anim anim-d1"></div>
+    <h1 class="anim anim-d2">G-Learning</h1>
+    <div class="subtitle anim anim-d3">3차 개발 전략</div>
+    <div class="dept anim anim-d4">IT본부 스마트기획팀</div>
+  </div>
+
+  <!-- 2: Contents -->
+  <div class="slide slide-toc" data-slide="1">
+    <h2 class="anim">Contents</h2>
+    <ul class="toc-list">
+      <li class="toc-item anim anim-d1" onclick="goToSlide(2)"><span class="toc-num">01</span><span class="toc-title">레퍼런스 플랫폼 분석</span></li>
+      <li class="toc-item anim anim-d2" onclick="goToSlide(11)"><span class="toc-num">02</span><span class="toc-title">리서치 결론 및 전략적 방향</span></li>
+      <li class="toc-item anim anim-d3" onclick="goToSlide(13)"><span class="toc-num">03</span><span class="toc-title">3차 개발 핵심 전략</span></li>
+      <li class="toc-item anim anim-d4" onclick="goToSlide(16)"><span class="toc-num">04</span><span class="toc-title">데모 시연 및 향후 로드맵</span></li>
+    </ul>
+  </div>
+
+  <!-- 3: Section 01 -->
+  <div class="slide slide-section section-bg-1" data-slide="2">
+    <div class="section-num">01</div>
+    <h2 class="anim anim-d2">레퍼런스 플랫폼 분석</h2>
+    <div class="gold-bar anim anim-d3"></div>
+  </div>
+
+  <!-- 4: Blooket -->
+  <div class="slide slide-content" data-slide="3">
+    <div class="slide-header anim"><span class="badge">BENCHMARKING</span><h3>플랫폼 분석 ① Blooket</h3></div>
+    <div class="slide-sub-header anim anim-d1">개별 패드 기반 캐주얼 게임 + 캐릭터 수집형 플랫폼</div>
+    <div class="card-grid card-grid-3">
+      <div class="card anim anim-d2">
+        <div class="card-img-wrap"><img src="media/image6.png" alt="Blooket" class="card-img"></div>
+        <h4>다양한 테마의 전략 게임</h4>
+        <p>타워 디펜스, 카페 운영, 낚시 등 다채로운 테마와 시뮬레이션/전략 요소를 결합하여 몰입과 흥미를 유발</p>
+      </div>
+      <div class="card card-accent anim anim-d3">
+        <div class="card-img-wrap"><img src="media/image7.png" alt="Blooket" class="card-img"></div>
+        <h4>캐릭터 수집</h4>
+        <p>캐릭터를 획득하고 컬렉션을 모으는 등 학생들의 수집 욕구와 장기적 참여 동기를 자극</p>
+      </div>
+      <div class="card anim anim-d4">
+        <div class="card-img-wrap"><img src="media/image8.png" alt="Blooket" class="card-img"></div>
+        <h4>개별 패드 기반 플레이</h4>
+        <p>학생들이 각자의 패드를 통해 자신의 화면에 깊이 몰입하며 개별적으로 퀴즈에 참여하는 형태</p>
+      </div>
+    </div>
+    <div class="bench-conclusion anim anim-d5">💡 직관적이고 다채로운 테마와 팀 정체성을 부여할 수 있는 <b>캐릭터 요소 차용</b> &nbsp;|&nbsp; 개별 패드의 정적 플레이는 5~8세에게 부적합하므로 배제</div>
+  </div>
+
+  <!-- 5: Blooket Video -->
+  <div class="slide slide-video" data-slide="4">
+    <div class="slide-header anim"><span class="badge">PLAY VIDEO</span><h3>Blooket - 플레이 영상 (베트남 캠퍼스)</h3></div>
+    <div class="video-container anim anim-d1">
+      <video controls preload="metadata" poster="media/image9.png"><source src="media/media1.mp4" type="video/mp4"></video>
+    </div>
+  </div>
+
+  <!-- 6: Kahoot! -->
+  <div class="slide slide-content" data-slide="5">
+    <div class="slide-header anim"><span class="badge">BENCHMARKING</span><h3>플랫폼 분석 ② Kahoot!</h3></div>
+    <div class="slide-sub-header anim anim-d1">속도 기반 실시간 경쟁 + 화려한 시각 피드백 플랫폼</div>
+    <div class="card-grid card-grid-3">
+      <div class="card card-accent anim anim-d2">
+        <div class="card-img-wrap"><img src="media/image10.png" alt="Kahoot" class="card-img"></div>
+        <h4>속도 중심의 실시간 경쟁</h4>
+        <p>정답을 맞히는 속도를 중시하는 실시간 경쟁 방식을 통해 학생들의 참여도를 끌어올리고 초단위 긴장감 극대화</p>
+      </div>
+      <div class="card anim anim-d3">
+        <div class="card-img-wrap"><img src="media/image11.png" alt="Kahoot" class="card-img"></div>
+        <h4>화려한 이펙트</h4>
+        <p>화면에 파티클이 터지거나 점수가 폭발하듯 차오르는 다이내믹한 애니메이션을 통해 시각적 쾌감 제공</p>
+      </div>
+      <div class="card anim anim-d4">
+        <div class="card-img-wrap"><img src="media/image12.png" alt="Kahoot" class="card-img"></div>
+        <h4>개별 패드 기반 플레이</h4>
+        <p>학생들이 각자의 패드를 통해 자신의 화면에 깊이 몰입하며 개별적으로 퀴즈에 참여하는 형태</p>
+      </div>
+    </div>
+    <div class="bench-conclusion anim anim-d5">💡 <b>'속도 기반의 실시간 텐션'</b>과 <b>'입체적인 게임 이펙트'</b>를 적극 반영하여 타격감 극대화</div>
+  </div>
+
+  <!-- 7: Kahoot! Video -->
+  <div class="slide slide-video" data-slide="6">
+    <div class="slide-header anim"><span class="badge">PLAY VIDEO</span><h3>Kahoot! - 플레이 영상</h3></div>
+    <div class="video-container anim anim-d1">
+      <video controls preload="metadata" poster="media/image13.png"><source src="media/media2.mp4" type="video/mp4"></video>
+    </div>
+  </div>
+
+  <!-- 8: Baamboozle -->
+  <div class="slide slide-content" data-slide="7">
+    <div class="slide-header anim"><span class="badge">BENCHMARKING</span><h3>플랫폼 분석 ③ Baamboozle</h3></div>
+    <div class="slide-sub-header anim anim-d1">스마트보드 중심 팀 대항전 + 랜덤 이벤트 플랫폼</div>
+    <div class="card-grid card-grid-3">
+      <div class="card anim anim-d2">
+        <div class="card-img-wrap"><img src="media/image14.png" alt="Baamboozle" class="card-img"></div>
+        <h4>스마트보드 중심 환경</h4>
+        <p>교실 앞 스마트보드로 아이들이 직접 나와 팀 대항전으로 엎치락뒤치락 참여하는 역동적 환경 제공</p>
+      </div>
+      <div class="card card-purple anim anim-d3">
+        <div class="card-img-wrap"><img src="media/image15.png" alt="Baamboozle" class="card-img"></div>
+        <h4>예측 불가능한 랜덤 이벤트</h4>
+        <p>'점수 뺏기', '점수 교체' 등의 랜덤 이벤트를 결합하여 매 라운드 반전의 재미를 유발</p>
+      </div>
+      <div class="card anim anim-d4">
+        <div class="card-img-wrap"><img src="media/image16.png" alt="Baamboozle" class="card-img"></div>
+        <h4>단순 탭 위주의 액션</h4>
+        <p>단순 탭 위주의 조작 방식으로, 물리적인 액션감이나 타격감은 적음</p>
+      </div>
+    </div>
+    <div class="bench-conclusion anim anim-d5">💡 스마트보드 앞 <b>동적 참여 구도</b> &nbsp;|&nbsp; 예측 불가능한 반전을 유발하는 <b>'랜덤 이벤트 및 아이템 요소'</b> 반영</div>
+  </div>
+
+  <!-- 9: Baamboozle Video -->
+  <div class="slide slide-video" data-slide="8">
+    <div class="slide-header anim"><span class="badge">PLAY VIDEO</span><h3>Baamboozle - 플레이 영상</h3></div>
+    <div class="video-container anim anim-d1">
+      <video controls preload="metadata"><source src="media/media3.mp4" type="video/mp4"></video>
+    </div>
+  </div>
+
+  <!-- 10: e-러닝 플랫폼 분석 (NEW) -->
+  <div class="slide slide-content" data-slide="9">
+    <div class="slide-header anim"><span class="badge">BENCHMARKING</span><h3>플랫폼 분석 ④ e-러닝 플랫폼</h3></div>
+    <div class="slide-sub-header anim anim-d1">ABCmouse, 칸 아카데미 키즈 등 자기주도형 학습 앱</div>
+    <div class="card-grid card-grid-3">
+      <div class="card card-green anim anim-d2">
+        <div class="card-img-wrap"><img src="media/image18.png" alt="e-러닝 UI" class="card-img"></div>
+        <h4>유아 인지 발달 최적화 UI</h4>
+        <p>아동 특성을 고려한 텍스트 최소화 및 직관적 시각 기호/음성 가이드 활용. 컬러와 큰 버튼, 직관적 내비게이션으로 인지 부하 감소</p>
+      </div>
+      <div class="card card-accent anim anim-d3">
+        <div class="card-img-wrap"><img src="media/image19.png" alt="e-러닝 피드백" class="card-img"></div>
+        <h4>즉각적인 피드백 및 보상</h4>
+        <p>터치나 정답 시 파티클 등 즉각적 시청각 피드백 제공, 획득한 보상으로 아바타를 꾸미는 등 흥미와 성취감 유발</p>
+      </div>
+      <div class="card anim anim-d4">
+        <div class="card-img-wrap"><img src="media/image20.png" alt="e-러닝 개인학습" class="card-img"></div>
+        <h4>개인 학습 환경</h4>
+        <p>개인 기기를 보며 자신의 진도에 맞춰 학습하는 자기주도형 개인 학습 플랫폼</p>
+      </div>
+    </div>
+    <div class="bench-conclusion anim anim-d5">💡 인지 부하를 최소화하는 <b>직관적인 UI</b> 반영 &nbsp;|&nbsp; 입체적이고 강렬한 <b>시청각 피드백</b>(화려한 파티클 애니메이션 등) 적용</div>
+  </div>
+
+  <!-- 11: 종합 비교 -->
+  <div class="slide slide-content" data-slide="10">
+    <div class="slide-header anim"><span class="badge">ANALYSIS</span><h3>종합 분석 및 G-Learning 포지셔닝</h3></div>
+    <div class="comparison-wrap anim anim-d1">
+      <table class="comparison-table">
+        <thead><tr><th>구분</th><th>Blooket</th><th>Kahoot!</th><th>Baamboozle</th><th>자기주도형 앱</th><th class="highlight-col">G-Learning</th></tr></thead>
+        <tbody>
+          <tr><td>플레이 환경</td><td>개별 패드 화면 집중</td><td>개별 패드 화면 집중</td><td>스마트보드 화면 집중</td><td>개인 학습 환경</td><td class="highlight-col">스마트보드 화면 집중</td></tr>
+          <tr><td>핵심 재미 요소</td><td>캐주얼 게임 테마<br>캐릭터 수집</td><td>속도 기반<br>실시간 순위 경쟁</td><td>스마트보드 플레이<br>랜덤 요소</td><td>연령 맞춤 UI<br>캐릭터 꾸미기</td><td class="highlight-col">다채로운 게임 테마<br>실시간 경쟁</td></tr>
+          <tr><td>조작 방식</td><td>단순 탭 위주</td><td>단순 탭 위주</td><td>단순 탭 위주</td><td>단순 탭 위주</td><td class="highlight-col">Swipe, Drag 등<br>다채로운 액션</td></tr>
+          <tr><td>시각 피드백</td><td>중 (RPG형)</td><td>상 (연출 중심)</td><td>중 (이벤트형)</td><td>상 (아동 친화)</td><td class="highlight-col">즉각적이고<br>화려한 피드백</td></tr>
+          <tr><td>경쟁 보완책</td><td>-</td><td>-</td><td>랜덤 이벤트</td><td>-</td><td class="highlight-col">랜덤 이벤트 &<br>실시간 응원 점수</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-conclusion anim anim-d2">속도감 있는 다채로운 게임으로 경쟁과 몰입감을 극대화하고, 경쟁 밸런스를 보완한 <b>스마트보드 게임 모듈</b></div>
+  </div>
+
+  <!-- 12: Section 02 -->
+  <div class="slide slide-section section-bg-2" data-slide="11">
+    <div class="section-num">02</div>
+    <h2 class="anim anim-d2">리서치 결론 및 전략적 방향</h2>
+    <div class="gold-bar anim anim-d3"></div>
+  </div>
+
+  <!-- 13: Research + Direction -->
+  <div class="slide slide-content" data-slide="12">
+    <div class="slide-header anim"><span class="badge">INSIGHT → DIRECTION</span><h3>리서치 결론 & G-Learning 개발 방향</h3></div>
+    <div class="slide-sub-header anim anim-d1">학생들은 무엇에 열광하는가? → 어떻게 개발할 것인가?</div>
+    <div class="three-col-flow anim anim-d2">
+      <div class="col-box col-left-box">
+        <h4 style="color:var(--navy);">🔍 리서치 결론</h4>
+        <div class="insight-item">
+          <div class="insight-icon insight-icon-blue">👁️</div>
+          <div><div class="insight-title" style="color:var(--navy);">즉각적 시청각 리액션</div><div class="insight-desc" style="color:var(--text-gray);">입체적 이펙트와 사운드 피드백 제공 시 몰입도 증가</div></div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-icon insight-icon-blue">⚡</div>
+          <div><div class="insight-title" style="color:var(--navy);">실시간 경쟁의 긴장감</div><div class="insight-desc" style="color:var(--text-gray);">리더보드 실시간 순위 변동과 '예측 불가능한 역전' 상황에 반응</div></div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-icon insight-icon-blue">🤝</div>
+          <div><div class="insight-title" style="color:var(--navy);">정체성 투영과 소속감</div><div class="insight-desc" style="color:var(--text-gray);">팀 캐릭터/아바타를 통한 게임 세계관과의 일체감 형성</div></div>
+        </div>
+      </div>
+      <div class="arrow-col">→</div>
+      <div class="col-box col-right-box">
+        <h4 style="color:var(--gold);">🚀 G-Learning 개발 방향</h4>
+        <div class="insight-item">
+          <div class="insight-icon insight-icon-white">🏎️</div>
+          <div><div class="insight-title" style="color:#fff;">속도감 있는 게임</div><div class="insight-desc" style="color:rgba(255,255,255,0.75);">불필요한 대기 시간을 줄인 빠른 전개와 타이트한 시간 제한으로 텐션 중심 환경</div></div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-icon insight-icon-white">💥</div>
+          <div><div class="insight-title" style="color:#fff;">화려한 시청각 효과</div><div class="insight-desc" style="color:rgba(255,255,255,0.75);">단순 Action 이상의 화려한 Reaction에 집중하여 디지털 타격감 고도화</div></div>
+        </div>
+        <div class="insight-item">
+          <div class="insight-icon insight-icon-white">🏫</div>
+          <div><div class="insight-title" style="color:#fff;">수업 환경 최적화</div><div class="insight-desc" style="color:rgba(255,255,255,0.75);">응원 점수 등 보완 장치로 경쟁의 재미 + 소외 없는 몰입 구조</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 14: Section 03 -->
+  <div class="slide slide-section section-bg-3" data-slide="13">
+    <div class="section-num">03</div>
+    <h2 class="anim anim-d2">3차 개발 핵심 전략</h2>
+    <div class="gold-bar anim anim-d3"></div>
+  </div>
+
+  <!-- 15: 5 Strategy Overview -->
+  <div class="slide slide-content" data-slide="14">
+    <div class="slide-header anim"><span class="badge">5 KEY STRATEGIES</span><h3>3차 개발 핵심 전략</h3></div>
+    <div class="slide-sub-header anim anim-d1">원활한 시간 컨트롤 및 수업 흐름 내 높은 완결성 확보</div>
+    <div class="strategy-grid">
+      <div class="strategy-card sc-1 anim anim-d2">
+        <div class="sc-icon">⏱️</div><div class="sc-kr">속도</div><div class="sc-en">FAST TENSION</div>
+        <ul class="sc-points"><li>15~30초 제한 시간</li><li>지루한 정적 구간 배제</li><li>인터랙션 방식 다각화</li></ul>
+      </div>
+      <div class="strategy-card sc-2 anim anim-d3">
+        <div class="sc-icon">💥</div><div class="sc-kr">액션</div><div class="sc-en">VISUAL DOPAMINE</div>
+        <ul class="sc-points"><li>입체적 파티클 효과</li><li>디지털 타격감 확립</li><li>화면 진동 등 피드백</li></ul>
+      </div>
+      <div class="strategy-card sc-3 anim anim-d4">
+        <div class="sc-icon">📣</div><div class="sc-kr">참여</div><div class="sc-en">SUPPORT POINTS</div>
+        <ul class="sc-points"><li>비경쟁 보완 점수 체계</li><li>과한 경쟁 우려 해소</li><li>정서적 소외 방지</li></ul>
+      </div>
+      <div class="strategy-card sc-4 anim anim-d5">
+        <div class="sc-icon">🦸</div><div class="sc-kr">몰입</div><div class="sc-en">TEAM IDENTITY</div>
+        <ul class="sc-points"><li>대표 캐릭터 선택</li><li>아바타-학습자 유대감</li><li>몰입 통한 동기 유발</li></ul>
+      </div>
+      <div class="strategy-card sc-5 anim anim-d6">
+        <div class="sc-icon">📝</div><div class="sc-kr">학습</div><div class="sc-en">DRILL DENSITY</div>
+        <ul class="sc-points"><li>고몰입 연속 풀이</li><li>고밀도 학습량 확보</li><li>전체 1종 추가</li></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 16: Strategy Detail Tabs -->
+  <div class="slide slide-content" data-slide="15">
+    <div class="slide-header anim"><span class="badge">STRATEGY DETAIL</span><h3>5대 전략 상세</h3></div>
+    <div class="tab-container anim anim-d1">
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab(0)">⏱️ 속도</button>
+        <button class="tab-btn" onclick="switchTab(1)">💥 액션</button>
+        <button class="tab-btn" onclick="switchTab(2)">📣 참여</button>
+        <button class="tab-btn" onclick="switchTab(3)">🦸 몰입</button>
+        <button class="tab-btn" onclick="switchTab(4)">📝 학습</button>
+      </div>
+      <div class="tab-panel active">
+        <div class="tp-header"><span class="tp-badge tp-badge-1">FAST TENSION</span><span class="tp-title">전략 ① 속도 (Speed)</span><span class="tp-keyword">15-30s</span></div>
+        <div class="tp-body">
+          <ul class="tp-list">
+            <li>라운드별 <b>15~30초 제한 시간</b> 설정 및 빠른 호흡의 게임 루프 설계 반영</li>
+            <li>콤팩트한 구성 적용 통한 수업 내 <b>지루한 정적 구간 전면 배제</b> 및 텐션 유지</li>
+            <li>강사의 <b>원활한 시간 컨트롤</b> 지원 및 정규 수업 흐름 내 높은 완결성 확보</li>
+          </ul>
+          <div class="tp-visual tp-visual-1">
+            <div style="font-size:2rem;">⏱️</div>
+            <div class="tp-big-num">15~30<span style="font-size:0.5em">초</span></div>
+            <div class="tp-big-label">라운드 제한 시간</div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel">
+        <div class="tp-header"><span class="tp-badge tp-badge-2">VISUAL DOPAMINE</span><span class="tp-title">전략 ② 액션 (Action)</span><span class="tp-keyword">REACTION</span></div>
+        <div class="tp-body">
+          <ul class="tp-list">
+            <li>스마트보드 환경에 적합한 <b>직관적인 디지털 인터랙션</b>(Swipe, Drag 등) 다각화</li>
+            <li><b>입체적인 파티클 효과, 화면 진동</b> 등 강력한 시청각 피드백 연출 집중 반영</li>
+            <li>단순 조작의 한계를 시각적 리액션의 화려함으로 극복 및 <b>감각적 몰입도 향상</b></li>
+            <li>정답 및 보상 시 터지는 즉각적 임팩트 제공 통한 <b>압도적인 디지털 타격감 확립</b></li>
+          </ul>
+          <div class="tp-visual tp-visual-2">
+            <div style="font-size:2rem;">💥</div>
+            <div class="tp-big-num" style="font-size:1.2rem;">SWIPE<br>DRAG</div>
+            <div class="tp-big-label">다채로운 인터랙션</div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel">
+        <div class="tp-header"><span class="tp-badge tp-badge-3">SUPPORT POINTS</span><span class="tp-title">전략 ③ 참여 (Cheer)</span><span class="tp-keyword">CHEER</span></div>
+        <div class="tp-body">
+          <ul class="tp-list">
+            <li>과도한 경쟁 부작용 방지하는 <b>당사만의 비경쟁 보완 체계</b></li>
+            <li>캠퍼스 현장의 과한 경쟁 우려 해소 및 <b>소외 없는 100% 참여 환경</b> 조성</li>
+            <li>경쟁의 긴장감은 유지하되 <b>정서적 소외감 없는 통합적인 수업 분위기</b> 구축</li>
+          </ul>
+          <div class="tp-visual tp-visual-3">
+            <div style="font-size:2rem;">📣</div>
+            <div class="tp-big-num">100<span style="font-size:0.5em">%</span></div>
+            <div class="tp-big-label">참여 환경 조성</div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel">
+        <div class="tp-header"><span class="tp-badge tp-badge-4">TEAM IDENTITY</span><span class="tp-title">전략 ④ 몰입 (Character)</span><span class="tp-keyword">AVATAR</span></div>
+        <div class="tp-body">
+          <ul class="tp-list">
+            <li><b>팀 대표 캐릭터 선택 단계</b> 추가</li>
+            <li>강력한 소속감 부여 및 <b>팀 단위 일체감 형성</b> 통한 심리적 몰입 유도</li>
+            <li>대표 캐릭터와 팀을 연결하여 게임 세계관 내 <b>정서적 유대감 및 애착</b> 형성</li>
+          </ul>
+          <div class="tp-visual tp-visual-4">
+            <div style="font-size:2rem;">🦸</div>
+            <div class="tp-big-num" style="font-size:1.2rem;">TEAM<br>AVATAR</div>
+            <div class="tp-big-label">팀 정체성 부여</div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel">
+        <div class="tp-header"><span class="tp-badge tp-badge-5">DRILL DENSITY</span><span class="tp-title">전략 ⑤ 학습 (Drill)</span><span class="tp-keyword">DRILL</span></div>
+        <div class="tp-body">
+          <ul class="tp-list">
+            <li>사용 데이터 분석 결과 확인된 <b>고몰입 연속 문제 풀이 학습 패턴</b> 반영</li>
+            <li>게임적 즐거움과 집중 학습 수요의 균형 확보 통한 <b>실질적 교육 효과 극대화</b></li>
+          </ul>
+          <div class="tp-visual tp-visual-5">
+            <div style="font-size:2rem;">📝</div>
+            <div class="tp-big-num" style="font-size:1.2rem;">HIGH<br>DENSITY</div>
+            <div class="tp-big-label">고밀도 학습량</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 17: Section 04 -->
+  <div class="slide slide-section section-bg-4" data-slide="16">
+    <div class="section-num">04</div>
+    <h2 class="anim anim-d2">데모 시연 및 향후 로드맵</h2>
+    <div class="gold-bar anim anim-d3"></div>
+  </div>
+
+  <!-- 18: Roadmap + EOD -->
+  <div class="slide slide-content" data-slide="17">
+    <div class="slide-header anim"><span class="badge">ROADMAP</span><h3>향후 개발 로드맵 및 운영 방안</h3></div>
+    <div class="slide-sub-header anim anim-d1">지속적인 데이터 분석을 통해 저효율 콘텐츠를 정제하고, 현장 피드백 기반으로 고품질 학습 경험을 상시 유지</div>
+    <div class="timeline">
+      <div class="tl-item anim anim-d2"><span class="tl-time">5월 중순</span><div class="tl-dot"></div><div class="tl-card"><h5>🎮 게임 개발</h5><p>전략 기반 4종 게임 개발 및 최종 빌드 확정</p></div></div>
+      <div class="tl-item anim anim-d3"><span class="tl-time">6월 학기</span><div class="tl-dot"></div><div class="tl-card"><h5>🚀 정식 오픈</h5><p>정식 오픈 및 캠퍼스 현장 배포</p></div></div>
+      <div class="tl-item anim anim-d4"><span class="tl-time">상시 운영</span><div class="tl-dot"></div><div class="tl-card"><h5>📊 데이터 분석</h5><p>학생 선호도 랭킹 및 강사 만족도 데이터 분석</p></div></div>
+      <div class="tl-item anim anim-d5"><span class="tl-time">품질 관리</span><div class="tl-dot"></div><div class="tl-card"><h5>🔧 고도화</h5><p>데이터 기반 고도화 및 비선호 콘텐츠 정제 확립</p></div></div>
+    </div>
+    <div style="text-align:center;margin-top:auto;padding-bottom:10px;width:100%;">
+      <div class="anim anim-d6" style="font-family:'Montserrat',sans-serif;font-size:2rem;font-weight:800;color:var(--gold);letter-spacing:6px;">E.o.D.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Section navigation -->
+<nav class="section-nav" id="sectionNav">
+  <button class="section-nav-btn" onclick="goToSlide(2)" data-section="1">01 레퍼런스</button>
+  <button class="section-nav-btn" onclick="goToSlide(11)" data-section="2">02 리서치</button>
+  <button class="section-nav-btn" onclick="goToSlide(13)" data-section="3">03 핵심전략</button>
+  <button class="section-nav-btn" onclick="goToSlide(16)" data-section="4">04 로드맵</button>
+</nav>
+
+<!-- Slide list panel -->
+<div class="slide-list-panel" id="slideListPanel">
+  <h4>SLIDE NAVIGATOR</h4>
+  <div class="sl-grid" id="slideListGrid"></div>
+</div>
+
+<!-- Help overlay -->
+<div class="help-overlay" id="helpOverlay" onclick="toggleHelp()">
+  <div class="help-box" onclick="event.stopPropagation()">
+    <h3>Keyboard Shortcuts</h3>
+    <div class="help-row"><span class="help-key">←</span><span class="help-key">→</span><span class="help-desc">이전 / 다음 슬라이드</span></div>
+    <div class="help-row"><span class="help-key">Space</span><span class="help-desc">다음 슬라이드</span></div>
+    <div class="help-row"><span class="help-key">H</span><span class="help-desc">홈(표지)으로 이동</span></div>
+    <div class="help-row"><span class="help-key">1</span><span class="help-key">2</span><span class="help-key">3</span><span class="help-key">4</span><span class="help-desc">섹션으로 바로 이동</span></div>
+    <div class="help-row"><span class="help-key">G</span><span class="help-desc">슬라이드 목록 토글</span></div>
+    <div class="help-row"><span class="help-key">F</span><span class="help-desc">전체화면 토글</span></div>
+    <div class="help-row"><span class="help-key">?</span><span class="help-desc">이 도움말 토글</span></div>
+    <div class="help-row"><span class="help-key">Esc</span><span class="help-desc">패널/도움말 닫기</span></div>
+    <button class="help-close" onclick="toggleHelp()">닫기 (Esc)</button>
+  </div>
+</div>
+
+<div class="progress-bar" id="progressBar"></div>
+<div class="nav-bar">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="nav-btn" onclick="goToSlide(0)" title="홈">🏠</button>
+    <span class="nav-info" id="slideInfo" onclick="toggleSlideList()" style="cursor:pointer;" title="슬라이드 목록">1 / 18</span>
+  </div>
+  <span class="nav-keys">← → Space &nbsp; H(홈) 1-4(섹션) G(목록) ?(도움말) F(전체화면)</span>
+  <div class="nav-controls">
+    <button class="nav-btn" onclick="prevSlide()">◀</button>
+    <button class="nav-btn" onclick="nextSlide()">▶</button>
+    <button class="nav-btn" onclick="toggleHelp()" title="도움말">?</button>
+  </div>
+</div>
+
+<script>
+let currentSlide = 0;
+const totalSlides = 18;
+const slides = document.querySelectorAll('.slide');
+
+// Section ranges: [startSlide, endSlide] (inclusive)
+const sections = [
+  { start: 2, end: 10 },   // 01 레퍼런스
+  { start: 11, end: 12 },  // 02 리서치
+  { start: 13, end: 15 },  // 03 핵심전략
+  { start: 16, end: 17 },  // 04 로드맵
+];
+
+// Slide titles for list panel
+const slideTitles = [
+  '표지', '목차',
+  '§01 레퍼런스 플랫폼 분석', 'Blooket 분석', 'Blooket 영상',
+  'Kahoot! 분석', 'Kahoot! 영상', 'Baamboozle 분석', 'Baamboozle 영상',
+  'e-러닝 분석', '종합 비교',
+  '§02 리서치 결론', '리서치 & 개발 방향',
+  '§03 핵심 전략', '5대 전략 오버뷰', '전략 상세',
+  '§04 데모 & 로드맵', '로드맵 + E.o.D.'
+];
+
+function goToSlide(n) {
+  if (n < 0 || n >= totalSlides) return;
+  slides[currentSlide].querySelectorAll('video').forEach(v => v.pause());
+  slides[currentSlide].classList.remove('active');
+  slides[currentSlide].querySelectorAll('.anim').forEach(el => {
+    el.style.animation = 'none'; el.offsetHeight; el.style.animation = '';
+  });
+  currentSlide = n;
+  slides[currentSlide].classList.add('active');
+  updateNav();
+  closeSlideList();
+}
+
+function nextSlide() { goToSlide(currentSlide + 1); }
+function prevSlide() { goToSlide(currentSlide - 1); }
+
+function updateNav() {
+  document.getElementById('slideInfo').textContent = `${currentSlide + 1} / ${totalSlides}`;
+  document.getElementById('progressBar').style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+  updateSectionNav();
+  updateSlideList();
+}
+
+// Section navigation highlight
+function updateSectionNav() {
+  const nav = document.getElementById('sectionNav');
+  const btns = nav.querySelectorAll('.section-nav-btn');
+
+  // Show/hide: visible on slides 2+ (not cover/toc)
+  if (currentSlide >= 2) {
+    nav.classList.add('visible');
+  } else {
+    nav.classList.remove('visible');
+  }
+
+  // Highlight current section
+  let activeSection = -1;
+  for (let i = 0; i < sections.length; i++) {
+    if (currentSlide >= sections[i].start && currentSlide <= sections[i].end) {
+      activeSection = i + 1;
+      break;
+    }
+  }
+  btns.forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.section) === activeSection);
+  });
+}
+
+// Slide list panel
+function buildSlideList() {
+  const grid = document.getElementById('slideListGrid');
+  grid.innerHTML = '';
+  slideTitles.forEach((title, i) => {
+    const item = document.createElement('div');
+    item.className = 'sl-item' + (i === currentSlide ? ' current' : '');
+    item.innerHTML = `<div class="sl-num">${i + 1}</div>${title}`;
+    item.onclick = () => goToSlide(i);
+    grid.appendChild(item);
+  });
+}
+
+function updateSlideList() {
+  const items = document.querySelectorAll('.sl-item');
+  items.forEach((item, i) => {
+    item.classList.toggle('current', i === currentSlide);
+  });
+}
+
+function toggleSlideList() {
+  const panel = document.getElementById('slideListPanel');
+  panel.classList.toggle('open');
+}
+
+function closeSlideList() {
+  document.getElementById('slideListPanel').classList.remove('open');
+}
+
+// Help overlay
+function toggleHelp() {
+  document.getElementById('helpOverlay').classList.toggle('open');
+}
+
+function closeHelp() {
+  document.getElementById('helpOverlay').classList.remove('open');
+}
+
+// Keyboard
+document.addEventListener('keydown', (e) => {
+  const helpOpen = document.getElementById('helpOverlay').classList.contains('open');
+  const listOpen = document.getElementById('slideListPanel').classList.contains('open');
+
+  if (e.key === 'Escape') {
+    if (helpOpen) closeHelp();
+    else if (listOpen) closeSlideList();
+    return;
+  }
+  if (helpOpen) { closeHelp(); return; }
+
+  if (e.key === '?' || (e.key === '/' && e.shiftKey)) { toggleHelp(); return; }
+  if (e.key === 'g' || e.key === 'G') { toggleSlideList(); return; }
+  if (e.key === 'h' || e.key === 'H') { goToSlide(0); return; }
+  if (e.key === '1') { goToSlide(2); return; }
+  if (e.key === '2') { goToSlide(11); return; }
+  if (e.key === '3') { goToSlide(13); return; }
+  if (e.key === '4') { goToSlide(16); return; }
+
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); prevSlide(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); nextSlide(); }
+  else if (e.key === 'f' || e.key === 'F') {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+});
+
+function switchTab(index) {
+  const btns = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.tab-panel');
+  btns.forEach(b => b.classList.remove('active'));
+  panels.forEach(p => p.classList.remove('active'));
+  btns[index].classList.add('active');
+  panels[index].classList.add('active');
+}
+
+// Init
+buildSlideList();
+updateNav();
+</script>
+</body>
+</html>
